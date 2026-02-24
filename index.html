@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>Recordatorios Simple+</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root{--bg:#0b1020;--muted:#94a3b8;--text:#e5e7eb}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+      background:radial-gradient(1200px 700px at 20% -10%,#1f2a5a 0,transparent 60%),
+                 radial-gradient(900px 500px at 90% 0%,#0f4c3a 0,transparent 55%),var(--bg);
+      color:var(--text);padding-bottom:env(safe-area-inset-bottom)}
+    header{max-width:1100px;margin:0 auto;padding:22px 16px 10px}
+    .title{font-size:22px;font-weight:900;letter-spacing:.2px}
+    .sub{color:var(--muted);margin-top:4px;line-height:1.35;font-size:13px}
+    .wrap{max-width:1100px;margin:0 auto;padding:12px 16px 28px;display:grid;gap:12px}
+    @media(min-width:920px){.wrap{grid-template-columns:1.35fr .85fr}}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .between{justify-content:space-between}
+    .btn{cursor:pointer;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);
+      padding:10px 12px;border-radius:12px;color:var(--text);font-weight:800}
+    .btn:hover{background:rgba(255,255,255,.10)}
+    .btn.small{padding:8px 10px;font-size:12.5px}
+    .btn.primary{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.35)}
+    .btn.primary:hover{background:rgba(34,197,94,.20)}
+    .btn.bad{border-color:rgba(239,68,68,.35)}
+    .btn.info{border-color:rgba(96,165,250,.35);background:rgba(96,165,250,.10)}
+    .btn.info:hover{background:rgba(96,165,250,.16)}
+    .hr{height:1px;background:rgba(255,255,255,.08);margin:12px 0}
+    .muted{color:var(--muted)}
+    label{font-size:12.5px;color:var(--muted)}
+    input,select,textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+      background:rgba(0,0,0,.18);color:var(--text);outline:none}
+    textarea{resize:vertical;min-height:42px}
+    .form{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+    .full{grid-column:1 / -1}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    th,td{text-align:left;padding:10px 10px;font-size:13px}
+    th{color:var(--muted);font-weight:800;border-bottom:1px solid rgba(255,255,255,.08)}
+    tr.item td{border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+    .right{text-align:right}
+    .mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+    .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.08);
+      padding:4px 10px;border-radius:999px;font-size:12.5px;color:#dbeafe}
+    .badge{display:inline-flex;align-items:center;gap:8px;border-radius:14px;padding:10px 12px;border:1px solid rgba(255,255,255,.10);
+      background:rgba(0,0,0,.14);font-size:12.5px;line-height:1.35}
+    .badge.ok{border-color:rgba(34,197,94,.30);background:rgba(34,197,94,.10);color:#bbf7d0}
+    .badge.warn{border-color:rgba(245,158,11,.30);background:rgba(245,158,11,.10);color:#fde68a}
+    .badge.info{border-color:rgba(96,165,250,.28);background:rgba(96,165,250,.10);color:#dbeafe}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{cursor:pointer;padding:8px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.04);color:var(--muted);font-weight:800;font-size:12.5px;user-select:none}
+    .tab.active{background:rgba(147,197,253,.14);color:var(--text);border-color:rgba(147,197,253,.25)}
+    .hide{display:none !important}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);
+      bottom:calc(14px + env(safe-area-inset-bottom));max-width:92vw;z-index:9999;
+      padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.60);color:var(--text);font-size:13px;box-shadow:0 16px 40px rgba(0,0,0,.35);display:none}
+    .hint{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25);border-radius:14px;padding:10px 12px;
+      color:#fde68a;font-size:12.5px;line-height:1.35}
+  </style>
+</head>
+<body>
+<header>
+  <div class="row between">
+    <div>
+      <div class="title">Recordatorios Simple+</div>
+      <div class="sub">Tareas con fecha/hora + alertas fáciles. Resumen domingo tarde (al abrir la app).</div>
+    </div>
+    <div class="row">
+      <button class="btn small" onclick="backup()">Exportar</button>
+      <label class="btn small" style="cursor:pointer;">Importar
+        <input type="file" accept="application/json" style="display:none" onchange="importFile(event)">
+      </label>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <main class="card">
+    <div class="row between">
+      <div class="tabs">
+        <div class="tab active" id="tabHoy" onclick="showView('hoy')">Hoy</div>
+        <div class="tab" id="tabSemana" onclick="showView('semana')">Semana</div>
+        <div class="tab" id="tabTodo" onclick="showView('todo')">Todo</div>
+        <div class="tab" id="tabCfg" onclick="showView('cfg')">Config</div>
+      </div>
+      <div class="row">
+        <button class="btn small info" onclick="requestNotif()">Activar notificaciones</button>
+      </div>
+    </div>
+
+    <div class="hr"></div>
+
+    <section id="viewHoy">
+      <div class="row between"><b>Lo que toca hoy</b><span class="pill">Pendientes: <span id="countHoy" class="mono">0</span></span></div>
+      <div style="overflow:auto; margin-top:10px;">
+        <table><thead><tr><th style="width:130px;">Hora</th><th>Tarea</th><th style="width:180px;">Alertas</th><th class="right" style="width:160px;">Acción</th></tr></thead>
+          <tbody id="rowsHoy"></tbody></table>
+      </div>
+    </section>
+
+    <section id="viewSemana" class="hide">
+      <div class="row between"><b>Pendientes esta semana</b><span class="pill">Pendientes: <span id="countSemana" class="mono">0</span></span></div>
+      <div class="hint" style="margin-top:10px;"><b>Resumen domingo:</b> si abres la app el <b>domingo desde las 16:00</b>, te muestra un resumen y (si activaste notificaciones) te manda alerta.</div>
+      <div style="overflow:auto; margin-top:10px;">
+        <table><thead><tr><th style="width:120px;">Día</th><th style="width:130px;">Hora</th><th>Tarea</th><th style="width:180px;">Alertas</th><th class="right" style="width:160px;">Acción</th></tr></thead>
+          <tbody id="rowsSemana"></tbody></table>
+      </div>
+    </section>
+
+    <section id="viewTodo" class="hide">
+      <div class="row between">
+        <b>Todos los pendientes</b>
+        <div class="row">
+          <select id="filter" onchange="renderAll()">
+            <option value="pending">Pendientes</option><option value="all">Todos</option><option value="done">Hechos</option>
+          </select>
+          <input id="q" placeholder="Buscar..." oninput="renderAll()" style="max-width:220px;">
+        </div>
+      </div>
+      <div style="overflow:auto; margin-top:10px;">
+        <table><thead><tr><th style="width:120px;">Fecha</th><th style="width:130px;">Hora</th><th>Tarea</th><th style="width:160px;">Tipo</th><th style="width:180px;">Alertas</th><th class="right" style="width:180px;">Acción</th></tr></thead>
+          <tbody id="rowsTodo"></tbody></table>
+      </div>
+    </section>
+
+    <section id="viewCfg" class="hide">
+      <div class="hint"><b>Importante (iPhone):</b> como es web, las alertas son más confiables si la app está abierta o la abriste recientemente.
+        Para alertas 100% confiables, usa <b>“Calendario”</b> (alarma nativa).</div>
+      <div class="hr"></div>
+      <div class="form">
+        <div><label>Sonido (si la app está abierta)</label>
+          <select id="soundOn" onchange="saveCfgFromUI()"><option value="yes">Sí</option><option value="no">No</option></select>
+        </div>
+        <div><label>Resumen domingo</label>
+          <select id="sunHour" onchange="saveCfgFromUI()"><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option></select>
+        </div>
+        <div class="full"><label>Zona horaria</label><input id="tz" disabled></div>
+      </div>
+      <div class="hr"></div>
+      <div class="row"><button class="btn bad" onclick="confirmClearAll()">Borrar TODO</button></div>
+    </section>
+
+    <div class="hr"></div>
+
+    <section id="formSection">
+      <div class="row between"><b>Nuevo recordatorio</b><span class="pill">Ej: recoger a Sara</span></div>
+      <div class="form" style="margin-top:10px;">
+        <div><label>Fecha</label><input id="date" type="date"></div>
+        <div><label>Hora</label><input id="time" type="time"></div>
+        <div class="full"><label>Tarea</label><input id="title" placeholder="Ej: Traer a Sara de la escuela"></div>
+        <div class="full"><label>Detalles (opcional)</label><textarea id="notes" placeholder="Ej: salida 13:10, ir 12:50..."></textarea></div>
+        <div><label>Tipo</label>
+          <select id="kind"><option value="familia">Familia</option><option value="trabajo">Trabajo</option><option value="personal">Personal</option><option value="salud">Salud</option><option value="pago">Pago</option><option value="otro">Otro</option></select>
+        </div>
+        <div><label>Alertas</label>
+          <select id="alerts">
+            <option value="0">Solo a la hora</option><option value="15">15 min antes</option><option value="30">30 min antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option>
+            <option value="custom">Personalizado…</option>
+          </select>
+        </div>
+        <div class="full hide" id="customBox"><label>Minutos antes (comas). Ej: 60,15,0</label><input id="customAlerts" placeholder="60,15,0"></div>
+        <div class="full row">
+          <button class="btn primary" onclick="addTask()">Guardar</button>
+          <button class="btn" onclick="quickExample()">Ejemplo Sara</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="card">
+    <div class="row between"><b>Próximos 3</b><button class="btn small" onclick="copyWeekly()">Copiar semana</button></div>
+    <div class="hr"></div>
+    <div id="nextList"></div>
+    <div class="hr"></div>
+    <div class="badge info" id="statusBadge">Estado: listo</div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY="recordatorios_simple_plus_tasks_v1";
+const CFG_KEY="recordatorios_simple_plus_cfg_v1";
+function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||"[]")}catch{return[]}}
+function saveStore(v){localStorage.setItem(STORE_KEY,JSON.stringify(v))}
+function loadCfg(){const def={soundOn:true,sunHour:18,notifEnabled:false,lastSunSummary:""}; try{return Object.assign(def,JSON.parse(localStorage.getItem(CFG_KEY)||"{}"))}catch{return def}}
+function saveCfg(v){localStorage.setItem(CFG_KEY,JSON.stringify(v))}
+let cfg=loadCfg(); let tasks=loadStore(); let timers=[];
+function uid(){return "id_"+Math.random().toString(16).slice(2)+"_"+Date.now().toString(16)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+function escapeAttr(s){return String(s).replace(/'/g,"\\'")}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.style.display="block";clearTimeout(window.__t);window.__t=setTimeout(()=>el.style.display="none",2800)}
+function pad2(x){return String(x).padStart(2,"0")}
+function fmtDate(d){return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())}
+function startOfWeek(d){const dd=new Date(d);const day=(dd.getDay()+6)%7;dd.setHours(0,0,0,0);dd.setDate(dd.getDate()-day);return dd}
+function endOfWeek(d){const s=startOfWeek(d);const e=new Date(s);e.setDate(e.getDate()+7);return e}
+const BEEP_DATA_URI="data:audio/wav;base64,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";
+function playBeep(){if(!cfg.soundOn) return; try{const a=new Audio(BEEP_DATA_URI);a.volume=1.0;a.play().catch(()=>{})}catch(e){}}
+async function requestNotif(){
+  if(!("Notification" in window)){alert("Este navegador no soporta notificaciones.");return;}
+  if(Notification.permission==="granted"){cfg.notifEnabled=true;saveCfg(cfg);toast("Notificaciones activadas ✅");renderStatus();scheduleTimers();return;}
+  if(Notification.permission==="denied"){alert("Notificaciones bloqueadas para este sitio.");return;}
+  const perm=await Notification.requestPermission();
+  if(perm==="granted"){cfg.notifEnabled=true;saveCfg(cfg);toast("Notificaciones activadas ✅");renderStatus();scheduleTimers();}
+  else toast("No se activaron las notificaciones.");
+}
+function notify(title,body){try{if(cfg.notifEnabled&&Notification.permission==="granted"){new Notification(title,{body})}}catch(e){}}
+function showView(name){
+  const map={hoy:["viewHoy","tabHoy"],semana:["viewSemana","tabSemana"],todo:["viewTodo","tabTodo"],cfg:["viewCfg","tabCfg"]};
+  for(const k of Object.keys(map)){
+    document.getElementById(map[k][0]).classList.toggle("hide",k!==name);
+    document.getElementById(map[k][1]).classList.toggle("active",k===name);
+  }
+  renderAll();
+}
+document.getElementById("alerts").addEventListener("change",()=>{
+  const v=document.getElementById("alerts").value;
+  document.getElementById("customBox").classList.toggle("hide",v!=="custom");
+});
+function quickExample(){
+  const now=new Date();
+  document.getElementById("date").value=fmtDate(now);
+  document.getElementById("time").value="13:10";
+  document.getElementById("title").value="Traer a Sara de la escuela";
+  document.getElementById("notes").value="Salir 12:50 para no atrasarme.";
+  document.getElementById("kind").value="familia";
+  document.getElementById("alerts").value="30";
+  document.getElementById("customBox").classList.add("hide");
+  toast("Ejemplo cargado. Ajusta y guarda.");
+}
+function parseAlerts(){
+  const sel=document.getElementById("alerts").value;
+  if(sel==="custom"){
+    const raw=document.getElementById("customAlerts").value.trim();
+    const nums=raw.split(",").map(x=>Number(x.trim())).filter(x=>isFinite(x)&&x>=0);
+    const unique=Array.from(new Set(nums)).sort((a,b)=>b-a);
+    return unique.length?unique:[0];
+  }
+  const n=Number(sel);
+  return [isFinite(n)?n:0];
+}
+function addTask(){
+  const date=document.getElementById("date").value;
+  const time=document.getElementById("time").value;
+  const title=document.getElementById("title").value.trim();
+  const notes=document.getElementById("notes").value.trim();
+  const kind=document.getElementById("kind").value;
+  const alerts=parseAlerts();
+  if(!date||!time||!title){alert("Completa fecha, hora y tarea.");return;}
+  const dt=new Date(date+"T"+time);
+  if(isNaN(dt.getTime())){alert("Fecha/hora inválida.");return;}
+  tasks.unshift({id:uid(),title,notes,kind,date,time,dueTs:dt.getTime(),alertsMin:alerts,done:false,createdAt:Date.now()});
+  saveStore(tasks);
+  document.getElementById("title").value="";document.getElementById("notes").value="";
+  toast("Guardado ✅");
+  renderAll(); scheduleTimers();
+}
+function isSameDay(a,b){return a.getFullYear()==b.getFullYear()&&a.getMonth()==b.getMonth()&&a.getDate()==b.getDate()}
+function dayName(d){return ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"][d.getDay()]}
+function upcomingTasks(filter="pending"){
+  const q=(document.getElementById("q")?.value||"").toLowerCase();
+  let list=tasks.slice();
+  if(filter==="pending") list=list.filter(x=>!x.done);
+  if(filter==="done") list=list.filter(x=>x.done);
+  if(q) list=list.filter(x=>(x.title||"").toLowerCase().includes(q)||(x.notes||"").toLowerCase().includes(q));
+  list.sort((a,b)=>a.dueTs-b.dueTs);
+  return list;
+}
+function rowTask(t,mode){
+  const tr=document.createElement("tr"); tr.className="item";
+  const d=new Date(t.dueTs);
+  const alerts=(t.alertsMin||[0]).map(m=>m===0?"0":(m>=60?(m%60===0?(m/60)+"h":m+"m"):m+"m")).join(", ");
+  const kind=`<span class="pill">${escapeHtml(t.kind)}</span>`;
+  const doneBadge=t.done?`<span class="badge ok" style="padding:4px 10px;border-radius:999px;">Hecho</span>`:"";
+  const title=`${escapeHtml(t.title)}${t.notes?`<div class="muted" style="margin-top:4px;">${escapeHtml(t.notes)}</div>`:""}`;
+  if(mode==="hoy"){
+    tr.innerHTML=`<td class="mono">${t.time}</td><td>${doneBadge} <b>${title}</b><div style="margin-top:6px;">${kind}</div></td><td class="mono">${alerts}</td>
+      <td class="right"><button class="btn small" onclick="toggleDone('${escapeAttr(t.id)}')">${t.done?"Deshacer":"Hecho"}</button>
+      <button class="btn small bad" onclick="delTask('${escapeAttr(t.id)}')">Del</button>
+      <button class="btn small" onclick="downloadICS('${escapeAttr(t.id)}')">Calendario</button></td>`;
+  } else if(mode==="semana"){
+    tr.innerHTML=`<td class="mono">${dayName(d)} ${t.date}</td><td class="mono">${t.time}</td><td>${doneBadge} <b>${title}</b><div style="margin-top:6px;">${kind}</div></td>
+      <td class="mono">${alerts}</td><td class="right"><button class="btn small" onclick="toggleDone('${escapeAttr(t.id)}')">${t.done?"Deshacer":"Hecho"}</button>
+      <button class="btn small" onclick="downloadICS('${escapeAttr(t.id)}')">Calendario</button></td>`;
+  } else {
+    tr.innerHTML=`<td class="mono">${t.date}</td><td class="mono">${t.time}</td><td>${doneBadge} <b>${title}</b></td><td>${kind}</td><td class="mono">${alerts}</td>
+      <td class="right"><button class="btn small" onclick="toggleDone('${escapeAttr(t.id)}')">${t.done?"Deshacer":"Hecho"}</button>
+      <button class="btn small bad" onclick="delTask('${escapeAttr(t.id)}')">Del</button>
+      <button class="btn small" onclick="downloadICS('${escapeAttr(t.id)}')">Calendario</button></td>`;
+  }
+  return tr;
+}
+function renderHoy(){
+  const now=new Date();
+  const list=upcomingTasks("pending").filter(x=>isSameDay(new Date(x.dueTs),now));
+  document.getElementById("countHoy").textContent=String(list.length);
+  const tbody=document.getElementById("rowsHoy");
+  tbody.innerHTML=list.length?"":`<tr class="item"><td colspan="4" class="muted">Nada pendiente hoy 🎉</td></tr>`;
+  for(const t of list) tbody.appendChild(rowTask(t,"hoy"));
+}
+function renderSemana(){
+  const now=new Date(); const s=startOfWeek(now); const e=endOfWeek(now);
+  const list=upcomingTasks("pending").filter(x=>x.dueTs>=s.getTime()&&x.dueTs<e.getTime());
+  document.getElementById("countSemana").textContent=String(list.length);
+  const tbody=document.getElementById("rowsSemana");
+  tbody.innerHTML=list.length?"":`<tr class="item"><td colspan="5" class="muted">No hay pendientes esta semana.</td></tr>`;
+  for(const t of list) tbody.appendChild(rowTask(t,"semana"));
+}
+function renderTodo(){
+  const filter=document.getElementById("filter").value;
+  const list=upcomingTasks(filter==="all"?"all":filter);
+  const tbody=document.getElementById("rowsTodo");
+  tbody.innerHTML=list.length?"":`<tr class="item"><td colspan="6" class="muted">No hay tareas.</td></tr>`;
+  for(const t of list) tbody.appendChild(rowTask(t,"todo"));
+}
+function renderNext(){
+  const now=Date.now();
+  const list=upcomingTasks("pending").filter(x=>x.dueTs>=now).slice(0,3);
+  const box=document.getElementById("nextList");
+  if(!list.length){box.innerHTML=`<div class="muted">Sin próximos pendientes.</div>`;return;}
+  let html="";
+  for(const t of list){
+    const d=new Date(t.dueTs);
+    html+=`<div class="badge info" style="display:block;margin:10px 0;"><b>${escapeHtml(t.title)}</b><br>
+      <span class="muted">${dayName(d)} ${t.date} · ${t.time} · ${escapeHtml(t.kind)}</span>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn small" onclick="toggleDone('${escapeAttr(t.id)}')">Hecho</button>
+        <button class="btn small" onclick="downloadICS('${escapeAttr(t.id)}')">Calendario</button>
+      </div></div>`;
+  }
+  box.innerHTML=html;
+}
+function renderStatus(){
+  const badge=document.getElementById("statusBadge");
+  const notif=("Notification" in window)?Notification.permission:"n/a";
+  const n=upcomingTasks("pending").length;
+  badge.className=(notif==="granted")?"badge ok":(notif==="denied")?"badge warn":"badge info";
+  badge.textContent=`Pendientes: ${n} · Notif: ${notif}`;
+}
+function renderAll(){
+  document.getElementById("tz").value=Intl.DateTimeFormat().resolvedOptions().timeZone||"local";
+  document.getElementById("soundOn").value=cfg.soundOn?"yes":"no";
+  document.getElementById("sunHour").value=String(cfg.sunHour||18);
+  renderHoy(); renderSemana(); renderTodo(); renderNext(); renderStatus(); maybeSundaySummary();
+}
+function toggleDone(id){const t=tasks.find(x=>x.id===id); if(!t) return; t.done=!t.done; saveStore(tasks); renderAll(); scheduleTimers();}
+function delTask(id){if(!confirm("¿Eliminar?")) return; tasks=tasks.filter(x=>x.id!==id); saveStore(tasks); renderAll(); scheduleTimers();}
+function maybeSundaySummary(){
+  const now=new Date(); const isSunday=now.getDay()===0; const hour=now.getHours(); const today=fmtDate(now);
+  if(isSunday&&hour>=16&&cfg.lastSunSummary!==today){
+    cfg.lastSunSummary=today; saveCfg(cfg);
+    const s=startOfWeek(now); const e=endOfWeek(now);
+    const pending=tasks.filter(x=>!x.done&&x.dueTs>=s.getTime()&&x.dueTs<e.getTime()).sort((a,b)=>a.dueTs-b.dueTs);
+    const msg=pending.length?("Resumen: "+pending.slice(0,6).map(x=>`${x.date} ${x.time} - ${x.title}`).join(" | ")):"Resumen: sin pendientes 🎉";
+    toast("📌 Resumen semanal listo");
+    notify("Resumen de la semana",msg);
+  }
+}
+function clearTimers(){for(const t of timers) clearTimeout(t); timers=[];}
+function scheduleTimers(){
+  clearTimers();
+  const now=Date.now(); const e=endOfWeek(new Date());
+  const upcoming=tasks.filter(x=>!x.done&&x.dueTs>=now&&x.dueTs<e.getTime());
+  for(const task of upcoming){
+    const mins=Array.isArray(task.alertsMin)?task.alertsMin:[0];
+    for(const m of mins){
+      const fire=task.dueTs-Number(m)*60*1000;
+      if(fire<=now) continue;
+      const delay=fire-now;
+      if(delay>8*24*3600*1000) continue;
+      timers.push(setTimeout(()=>fireAlert(task,m),delay));
+    }
+  }
+  const nowD=new Date(); const nextSun=new Date(nowD);
+  const daysToSun=(7-nextSun.getDay())%7; nextSun.setDate(nextSun.getDate()+daysToSun);
+  nextSun.setHours(Number(cfg.sunHour||18),0,0,0);
+  let sunTs=nextSun.getTime(); if(sunTs<=now) sunTs+=7*24*3600*1000;
+  const sunDelay=sunTs-now;
+  if(sunDelay>0&&sunDelay<8*24*3600*1000){
+    timers.push(setTimeout(()=>{cfg.lastSunSummary=""; saveCfg(cfg); maybeSundaySummary();},sunDelay));
+  }
+}
+function fireAlert(task,minsBefore){
+  const label=minsBefore===0?"Ahora":`${minsBefore} min antes`;
+  const body=`${label} · ${task.date} ${task.time} · ${task.kind}`;
+  toast("⏰ "+task.title+" · "+body);
+  playBeep(); notify("⏰ "+task.title,body);
+}
+function saveCfgFromUI(){
+  cfg.soundOn=document.getElementById("soundOn").value==="yes";
+  cfg.sunHour=Number(document.getElementById("sunHour").value||18);
+  saveCfg(cfg); toast("Config guardada."); scheduleTimers();
+}
+function downloadICS(id){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  const dt=new Date(t.dueTs); const dtEnd=new Date(t.dueTs+30*60*1000);
+  function icsDT(d){const u=new Date(d.getTime()); return u.getUTCFullYear()+pad2(u.getUTCMonth()+1)+pad2(u.getUTCDate())+"T"+pad2(u.getUTCHours())+pad2(u.getUTCMinutes())+pad2(u.getUTCSeconds())+"Z";}
+  const uidStr=t.id+"@recordatorios-simple-plus";
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Recordatorios Simple+//ES","CALSCALE:GREGORIAN","BEGIN:VEVENT",
+    "UID:"+uidStr,"DTSTAMP:"+icsDT(new Date()),"DTSTART:"+icsDT(dt),"DTEND:"+icsDT(dtEnd),
+    "SUMMARY:"+(t.title||"Recordatorio").replace(/\n/g," ")];
+  if(t.notes) lines.push("DESCRIPTION:"+t.notes.replace(/\n/g," "));
+  const mins=Array.isArray(t.alertsMin)?t.alertsMin:[0];
+  for(const m of mins){
+    lines.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Recordatorio","TRIGGER:-PT"+(Number(m)*60)+"S","END:VALARM");
+  }
+  lines.push("END:VEVENT","END:VCALENDAR");
+  const blob=new Blob([lines.join("\r\n")],{type:"text/calendar"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url;
+  a.download=(t.title.slice(0,40).replace(/[^a-z0-9\- _]/gi,"")||"recordatorio")+".ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast("Descargado .ics. Ábrelo para añadir al Calendario.");
+}
+function backup(){
+  const payload={version:1,exportedAt:new Date().toISOString(),cfg,tasks};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download="recordatorios_backup_"+fmtDate(new Date())+".json";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function importFile(ev){
+  const file=ev.target.files?.[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{try{
+      const payload=JSON.parse(reader.result);
+      if(!payload||!payload.tasks) throw new Error("Formato inválido");
+      if(!confirm("¿Importar y reemplazar lo actual?")) return;
+      cfg=payload.cfg||loadCfg(); tasks=payload.tasks||[];
+      saveCfg(cfg); saveStore(tasks);
+      toast("Importado ✅"); renderAll(); scheduleTimers();
+    }catch(e){alert("No se pudo importar: "+e.message);} };
+  reader.readAsText(file); ev.target.value="";
+}
+function confirmClearAll(){
+  if(!confirm("¿Borrar TODO?")) return;
+  localStorage.removeItem(STORE_KEY); localStorage.removeItem(CFG_KEY);
+  cfg=loadCfg(); tasks=loadStore(); toast("Borrado."); renderAll(); scheduleTimers();
+}
+function copyWeekly(){
+  const now=new Date(); const s=startOfWeek(now); const e=endOfWeek(now);
+  const list=tasks.filter(x=>!x.done&&x.dueTs>=s.getTime()&&x.dueTs<e.getTime()).sort((a,b)=>a.dueTs-b.dueTs);
+  let txt=`Pendientes semana (${fmtDate(s)} a ${fmtDate(new Date(e.getTime()-1))})\n`;
+  if(!list.length) txt+="- (sin pendientes)\n";
+  for(const t of list) txt+=`- ${t.date} ${t.time} · [${t.kind}] ${t.title}\n`;
+  navigator.clipboard?.writeText(txt).then(()=>toast("Resumen copiado."),()=>alert("No se pudo copiar."));
+}
+function init(){
+  const now=new Date();
+  document.getElementById("date").value=fmtDate(now);
+  document.getElementById("time").value=pad2(now.getHours())+":"+pad2(now.getMinutes());
+  renderAll(); scheduleTimers();
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+init();
+</script>
+</body>
+</html>
